@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Budget Tracker</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); color: #333; }
+        .container { max-width: 1200px; margin: 20px auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        h1, h2, h3 { color: #000; font-weight: bold; text-align: center; margin-bottom: 20px; }
+        .homescreen { display: block; }
+        .dashboard { display: none; }
+        .form-group { margin: 15px 0; display: flex; flex-direction: column; }
+        label { font-weight: bold; color: #555; margin-bottom: 5px; }
+        input, select, button { padding: 12px; margin: 5px 0; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; }
+        button { background: linear-gradient(45deg, #FF8C00, #FFA500); color: white; cursor: pointer; border: none; transition: 0.3s; }
+        button:hover { transform: scale(1.05); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 20px; }
+        .box { background: linear-gradient(135deg, #FFE4B5 0%, #FF8C00 100%); padding: 20px; border-radius: 10px; color: #333; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .profile-pic { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; margin: 10px auto; display: block; border: 3px solid #FF8C00; }
+        .expense-list { margin-top: 20px; }
+        .expense-item { display: flex; justify-content: space-between; padding: 10px; background: rgba(255,255,255,0.8); border-radius: 5px; margin-bottom: 5px; }
+        .summary { background: linear-gradient(135deg, #FFF8DC 0%, #FFDAB9 100%); padding: 20px; border-radius: 10px; text-align: center; margin-top: 20px; }
+        .motivation { font-size: 18px; margin-top: 10px; font-weight: bold; }
+        .good { color: #228B22; }
+        .caution { color: #FF4500; }
+        .chart-container { margin-top: 20px; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .print-btn { margin-top: 20px; text-align: center; }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Homescreen -->
+        <div id="homescreen" class="homescreen">
+            <h1><i class="fas fa-wallet"></i> Welcome to Student Budget Tracker</h1>
+            <p style="text-align: center; font-size: 18px;">Enter a nickname and your details to sign up or load your account!</p>
+            <div class="grid">
+                <div class="box">
+                    <h2>Sign Up / Load Account</h2>
+                    <div class="form-group">
+                        <label>Nickname (Unique ID):</label>
+                        <input type="text" id="nickname" placeholder="e.g., BudgetMaster123" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Name:</label>
+                        <input type="text" id="student-name" placeholder="e.g., John Doe">
+                    </div>
+                    <div class="form-group">
+                        <label>Job Title:</label>
+                        <input type="text" id="job-title" placeholder="e.g., Intern">
+                    </div>
+                    <div class="form-group">
+                        <label>Country:</label>
+                        <input type="text" id="country" placeholder="e.g., USA">
+                    </div>
+                    <div class="form-group">
+                        <label>Date of Birth:</label>
+                        <input type="date" id="dob">
+                    </div>
+                    <div class="form-group">
+                        <label>Job Start Date:</label>
+                        <input type="date" id="job-start">
+                    </div>
+                    <div class="form-group">
+                        <label>Profile Picture (Optional):</label>
+                        <input type="file" id="profile-pic" accept="image/*">
+                    </div>
+                    <button onclick="saveDetails()">Save & Start Budgeting</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard -->
+        <div id="dashboard" class="dashboard">
+            <h1><i class="fas fa-chart-line"></i> Budget Dashboard</h1>
+            <div class="grid">
+                <div class="box">
+                    <h2>Student Info</h2>
+                    <img id="display-pic" class="profile-pic" src="" alt="Profile Picture" style="display: none;">
+                    <p id="student-info">Loading...</p>
+                </div>
+                <div class="box">
+                    <h2>Select Month</h2>
+                    <select id="month-select" onchange="loadMonthData()"></select>
+                    <button onclick="addNewMonth()">Add New Month</button>
+                </div>
+                <div class="box">
+                    <h2>Monthly Income</h2>
+                    <div class="form-group">
+                        <label>Salary Amount:</label>
+                        <input type="number" id="income" placeholder="e.g., 1500">
+                    </div>
+                    <div class="form-group">
+                        <label>Salary Date:</label>
+                        <input type="date" id="salary-date">
+                    </div>
+                    <button onclick="setIncome()">Set Income</button>
+                </div>
+                <div class="box">
+                    <h2>Add Expenses</h2>
+                    <select id="expense-category">
+                        <option value="Rent">Rent</option>
+                        <option value="Food">Food</option>
+                        <option value="Outing">Outing</option>
+                        <option value="Travel">Travel</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <input type="number" id="expense-amount" placeholder="Amount">
+                    <button onclick="addExpense()">Add Expense</button>
+                </div>
+            </div>
+            <div class="expense-list">
+                <h2>Expenses for Selected Month</h2>
+                <div id="expense-list"></div>
+            </div>
+            <div class="summary" id="summary"></div>
+            <div class="chart-container">
+                <h2>Expense Breakdown This Month</h2>
+                <canvas id="expenseChart"></canvas>
+            </div>
+            <div class="print-btn">
+                <button onclick="window.print()">Print Report</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let nickname = localStorage.getItem('currentNickname') || '';
+        let studentDetails = {};
+        let profilePic = '';
+        let currentMonth = new Date().toISOString().slice(0, 7);
+        let data = {};
+        let chart;
+
+        function loadUserData() {
+            if (nickname) {
+                studentDetails = JSON.parse(localStorage.getItem(`studentDetails-${nickname}`)) || {};
+                profilePic = localStorage.getItem(`profilePic-${nickname}`) || '';
+                data = JSON.parse(localStorage.getItem(`data-${nickname}-${currentMonth}`)) || { income: 0, salaryDate: '', expenses: [] };
+                document.getElementById('homescreen').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                updateStudentInfo();
+                populateMonths();
+                loadMonthData();
+            }
+        }
+
+        function populateMonths() {
+            const select = document.getElementById('month-select');
+            select.innerHTML = '';
+            for (let i = 0; i < 12; i++) {
+                const date = new Date();
+                date.setMonth(date.getMonth() - i);
+                const monthStr = date.toISOString().slice(0, 7);
+                const option = document.createElement('option');
+                option.value = monthStr;
+                option.text = new Date(monthStr + '-01').toLocaleDateString('en-US', { year: 'numeric', month: 'long' });
+                select.appendChild(option);
+            }
+            select.value = currentMonth;
+        }
+
+        function saveDetails() {
+            nickname = document.getElementById('nickname').value.trim();
+            if (!nickname) {
+                alert('Please enter a nickname!');
+                return;
+            }
+            studentDetails = {
+                name: document.getElementById('student-name').value,
+                jobTitle: document.getElementById('job-title').value,
+                country: document.getElementById('country').value,
+                dob: document.getElementById('dob').value,
+                jobStart: document.getElementById('job-start').value
+            };
+            localStorage.setItem('currentNickname', nickname);
+            localStorage.setItem(`studentDetails-${nickname}`, JSON.stringify(studentDetails));
+
+            // Handle profile pic
+            const fileInput = document.getElementById('profile-pic');
+            if (fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    profilePic = e.target.result;
+                    localStorage.setItem(`profilePic-${nickname}`, profilePic);
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            }
+
+            document.getElementById('homescreen').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+            updateStudentInfo();
+            populateMonths();
+            loadMonthData();
+        }
+
+        function updateStudentInfo() {
+            const info = document.getElementById('student-info');
+            info.innerHTML = `
+                <strong>Name:</strong> ${studentDetails.name}<br>
+                <strong>Job:</strong> ${studentDetails.jobTitle}<br>
+                <strong>Country:</strong> ${studentDetails.country}<br>
+                <strong>DOB:</strong> ${studentDetails.dob}<br>
+                <strong>Job Start:</strong> ${studentDetails.jobStart}
+            `;
+            const pic = document.getElementById('display-pic');
+            if (profilePic) {
+                pic.src = profilePic;
+                pic.style.display = 'block';
+            }
+        }
+
+        function loadMonthData() {
+            currentMonth = document.getElementById('month-select').value;
+            data = JSON.parse(localStorage.getItem(`data-${nickname}-${currentMonth}`)) || { income: 0, salaryDate: '', expenses: [] };
+            document.getElementById('income').value = data.income;
+            document.getElementById('salary-date').value = data.salaryDate;
+            updateDisplay();
+        }
+
+        function addNewMonth() {
+            const newMonth = prompt('Enter new month (YYYY-MM):', new Date().toISOString().slice(0, 7));
+            if (newMonth) {
+                localStorage.setItem(`data-${nickname}-${newMonth}`, JSON.stringify({ income: 0, salaryDate: '', expenses: [] }));
+                populateMonths();
+                document.getElementById('month-select').value = newMonth;
+                loadMonthData();
+            }
+        }
+
+        function setIncome() {
+            data.income = parseFloat(document.getElementById('income').value) || 0;
+            data.salaryDate = document.getElementById('salary-date').value;
+            localStorage.setItem(`data-${nickname}-${currentMonth}`, JSON.stringify(data));
+            updateDisplay();
+        }
+
+        function addExpense() {
+            const category = document.getElementById('expense-category').value;
+            const amount = parseFloat(document.getElementById('expense-amount').value);
+            if (amount > 0) {
+                data.expenses.push({ category, amount });
+                localStorage.setItem(`data-${nickname}-${currentMonth}`, JSON.stringify(data));
+                document.getElementById('expense-amount').value = '';
+                updateDisplay();
+            }
+        }
+
+        function deleteExpense(index) {
+            data.expenses.splice(index, 1);
+            localStorage.setItem(`data-${nickname}-${currentMonth}`, JSON.stringify(data));
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            const list = document.getElementById('expense-list');
+            list.innerHTML = '';
+            let totalExpenses = 0;
+            data.expenses.forEach((exp, index) => {
+                totalExpenses += exp.amount;
+                list.innerHTML += `<div class="expense-item">
+                    <span>${exp.category}: $${exp.amount}</span>
+                    <button onclick="deleteExpense(${index})">Delete</button>
+                </div>`;
+            });
+            
+            const savings = data.income - totalExpenses;
+            let motivationClass = savings >= 500 ? 'good' : 'caution';
+            let motivationText = savings >= 500 
+                ? '<i class="fas fa-thumbs-up"></i> Yes, you are doing well! You spend less—keep it up!' 
+                : '<i class="fas fa-exclamation-triangle"></i> You need to be careful with money, dear. Try to cut back on expenses.';
+            
+            document.getElementById('summary').innerHTML = `
+                <h3>Summary for ${new Date(currentMonth + '-01').toLocaleDateString('en-US', { year: 'numeric', month: 'long' })}</h3>
+                Total Income: $${data.income}<br>
+                Total Expenses: $${totalExpenses}<br>
+                <strong>Savings: $${savings}</strong><br>
+                <div class="motivation ${motivationClass}">${motivationText}</div>
+            `;
+            
+            // Update Chart
+            updateChart();
+        }
+
+        function updateChart() {
+            const ctx = document.getElementById('expenseChart').getContext('2d');
+            const categoryTotals = {};
+            data.expenses.forEach(exp => {
+                categoryTotals[exp.category] = (categoryTotals[exp.category] || 0) + exp.amount;
+            });
+            const labels = Object.keys(categoryTotals);
+            const values = Object.values(categoryTotals);
+            
+            if (chart) chart.destroy();
+            chart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: ['#FF8C00', '#FFA500', '#FFDAB9', '#FFE4B5', '#FF4500', '#FF6347'],
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: { callbacks: { label: (ctx) => `${ctx.label}: $${ctx.raw}` } }
+                    }
+                }
+            });
+        }
+
+        // Initialize on load
+        loadUserData();
+    </script>
+</body>
+</html>
+
